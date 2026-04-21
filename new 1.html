@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>वाडा बसस्थानक वेळापत्रक</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        :root {
+            --primary: #003366;
+            --accent: #FFD700;
+            --bg: #f0f2f5;
+            --card: #ffffff;
+            --text: #333;
+            --success: #25D366;
+            --danger: #d32f2f;
+            --special: #FF5722; /* यात्रा/जादा बससाठी रंग */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; padding: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            padding-bottom: 90px; 
+            overflow-x: hidden;
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 10px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            position: sticky; top: 0; z-index: 1000;
+        }
+
+        #live-clock {
+            background: #002244;
+            color: var(--accent);
+            font-size: 0.9rem;
+            padding: 5px;
+            font-weight: bold;
+        }
+
+        .scrolling-text {
+            background: var(--accent);
+            color: var(--primary);
+            font-weight: bold;
+            padding: 5px 0;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .container { padding: 15px; }
+
+        /* आकर्षक होम पेज कार्ड */
+        .welcome-card {
+            background: var(--card);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-top: 6px solid var(--primary);
+            margin-bottom: 20px;
+        }
+
+        .feature-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            border: 1px solid #eee;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .feature-item i { color: var(--primary); font-size: 1.2rem; margin-top: 3px; }
+
+        .support-card {
+            background: #fff9db;
+            border: 1px dashed #fab005;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .btn-whatsapp {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 50px;
+            width: 100%;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-decoration: none;
+            box-shadow: 0 4px 10px rgba(37, 211, 102, 0.3);
+        }
+
+        /* वेळापत्रक कार्ड्स */
+        .card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px; position: relative; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .route-card { border-left: 5px solid var(--accent); }
+        
+        /* विशेष बस टॅग */
+        .bus-badge {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            float: right;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .badge-yatra { background: #ffebee; color: #d32f2f; border: 1px solid #ffcdd2; }
+        .badge-extra { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+        .badge-regular { background: #e3f2fd; color: #1976d2; border: 1px solid #bbdefb; }
+
+        .time-grid {
+            border-top: 1px solid #eee;
+            margin-top: 8px;
+            padding-top: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            color: var(--danger);
+            font-weight: bold;
+        }
+
+        .time-item { background: #fff0f0; padding: 4px 10px; border-radius: 4px; font-size: 0.85rem; border: 1px solid #ffcccc; }
+
+        /* नेव्हिगेशन */
+        .bottom-nav {
+            position: fixed; bottom: 0; width: 100%; background: white;
+            display: flex; justify-content: space-around; padding: 10px 0;
+            box-shadow: 0 -2px 15px rgba(0,0,0,0.15); z-index: 2000;
+        }
+        .nav-item { text-align: center; font-size: 0.7rem; color: #777; text-decoration: none; flex: 1; cursor: pointer; }
+        .nav-item i { font-size: 1.3rem; display: block; margin-bottom: 3px; }
+        .nav-item.active { color: var(--primary); font-weight: bold; }
+        
+        .hidden { display: none; }
+        .delete-icon { position: absolute; top: 10px; right: 10px; color: #bbb; cursor: pointer; padding: 5px; }
+        
+        input[type="text"], input[type="time"], select {
+            width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2 style="margin:0;">वाडा बसस्थानक वेळापत्रक</h2>
+    <div id="live-clock">लोड होत आहे...</div>
+</header>
+
+<div class="scrolling-text">
+    <marquee>सुरक्षित प्रवास, एसटी प्रवास! वाडा आगारात आपले स्वागत आहे.</marquee>
+</div>
+
+<div id="tab-home" class="tab-content container">
+    <div class="welcome-card">
+        <h3 style="text-align: center; color: var(--primary);"><i class="fa fa-bus-alt"></i> वाडा डिजिटल वेळापत्रक</h3>
+        <p style="text-align: justify; line-height: 1.6; color: #555;">
+            नमस्कार प्रवाशी मित्रांनो! हे ॲप खास वाडा आगारातून प्रवास करणाऱ्या बांधवांसाठी बनवले आहे. बस कधी येईल हे माहीत नसल्यामुळे होणारी धावपळ थांबवणे, हा या ॲपचा मुख्य उद्देश आहे.
+        </p>
+
+        <div class="feature-box">
+            <h4 style="margin-top:0; color:var(--primary);"><i class="fa fa-star"></i> हे ॲप तुम्हाला कशी मदत करेल?</h4>
+            <div class="feature-item"><i class="fa fa-search"></i> <div><b>झटपट शोध:</b> सर्च बारमध्ये गावाचे नाव टाकून बस शोधा.</div></div>
+            <div class="feature-item"><i class="fa fa-route"></i> <div><b>मार्ग माहिती:</b> बस कोणत्या गावांमधून जाणार आहे हे तपासा.</div></div>
+            <div class="feature-item"><i class="fa fa-plus-circle"></i> <div><b>जादा बसेस:</b> जत्रा किंवा सणांच्या जादा गाड्यांची अपडेट मिळवा.</div></div>
+            <div class="feature-item"><i class="fa fa-wifi-slash"></i> <div><b>ऑफलाईन सुविधा:</b> सेव्ह केलेले मार्ग विना इंटरनेट पहा.</div></div>
+        </div>
+
+        <div class="support-card">
+            <h4 style="margin:0 0 10px 0; color: #856404;"><i class="fa fa-hand-holding-heart"></i> मला सपोर्ट करा!</h4>
+            <ul style="padding-left: 18px; font-size: 0.85rem; line-height: 1.6;">
+                <li>हे ॲप जास्तीत जास्त <b>WhatsApp</b> ग्रुपवर शेअर करा.</li>
+                <li>माहितीमध्ये चूक असल्यास नक्की कळवा.</li>
+                <li>तुमच्या सूचना सोशल मीडियाद्वारे पाठवा.</li>
+            </ul>
+        </div>
+
+        <button onclick="shareApp()" class="btn-whatsapp">
+            <i class="fab fa-whatsapp"></i> WhatsApp वर शेअर करून सपोर्ट करा
+        </button>
+
+        <div style="text-align: center; margin-top: 30px; border-top: 1px solid #eee; padding-top: 15px;">
+            <span style="font-weight: bold; color: var(--primary);"><i class="fa fa-user-circle"></i> एसटीप्रेमी जावेद शेख, वाडा</span>
+            <div style="font-size: 0.75rem; color: #999; margin-top: 5px;">Made with ❤️ in Wada</div>
+        </div>
+    </div>
+</div>
+
+<div id="tab-timetable" class="tab-content container hidden">
+    <input type="text" id="routeSearch" onkeyup="filterRoutes()" placeholder="गाव किंवा मार्ग शोधा..." style="width:100%; padding:12px; border-radius:25px; border:1px solid #ddd; margin-bottom: 15px; outline:none; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+    
+    <div id="route-list">
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">वाडा-ठाणे (Thane Station)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: कुडूस, भिवंडी</div>
+            <div class="time-grid">
+                <span class="time-item">०५:००</span>
+                <span class="time-item">०५:३०</span>
+                 <span class="time-item">०६:३०</span>
+                 <span class="time-item">०६:५०</span>
+                <span class="time-item">०८:४५</span> <span class="time-item">१०:२०</span>
+                <span class="time-item">१३:१५</span> <span class="time-item">१७:२५</span>              
+            </div>            
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">वाडा-पुणे (Pune Swargate)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Bhiwandi,Thane (Vandana)</div>
+            <div class="time-grid">
+                <span class="time-item">०६:३०</span> 
+                <span class="time-item">१३:१०</span>              
+            </div>            
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">जव्हार-ठाणे (Thane Station)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: कुडूस, भिवंडी</div>
+            <div class="time-grid">
+                <span class="time-item">०८:००</span> <span class="time-item">०६:३०</span>
+                <span class="time-item">०९:४०</span> <span class="time-item">१०:२०</span>
+                <span class="time-item">११:२०</span> <span class="time-item">१७:५०</span>
+                <span class="time-item">१८:३०</span>
+            </div>
+        </div>
+       <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">डहाणू-सातारा/कोल्हापूर (Satara/Kolhapur)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: कुडूस, भिवंडी,ठाणे(वंदना)</div>
+            <div class="time-grid">
+                <span class="time-item">०९:१०</span> 
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पालघर-ठाणे (Thane Staion)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: कुडूस, भिवंडी</div>
+            <div class="time-grid">
+                <span class="time-item">१०:१०</span> 
+                <span class="time-item">१२:३०</span>
+                 <span class="time-item">१८:१०</span>
+                  <span class="time-item">१९:०५</span> 
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">डहाणू-ठाणे (Thane Staion)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: कुडूस, भिवंडी</div>
+            <div class="time-grid">
+                <span class="time-item">११:१५</span> 
+                <span class="time-item">१२:४०</span>
+                 <span class="time-item">१६:२०</span>
+                  <span class="time-item">१८:३०</span> 
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पालघर-स्वारगेट (Pune Swargate)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: कुडूस, भिवंडी,ठाणे(वंदना)</div>
+            <div class="time-grid">
+                <span class="time-item">११:३०</span>                 
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">बोईसर-ठाणे (Thane Staion)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: कुडूस, भिवंडी</div>
+            <div class="time-grid">
+                <span class="time-item">१०:२५</span> 
+                <span class="time-item">१२:१०</span>
+                 <span class="time-item">१३:३५</span>
+                  <span class="time-item">१३:५५</span>
+                   <span class="time-item">१४:४०</span>
+                   <span class="time-item">१९:३०</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">ठाणे सर्व थांबे (Thane Staion)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: कुडूस, भिवंडी</div>
+            <div class="time-grid">
+                <span class="time-item">१५:१०</span> 
+                <span class="time-item">१५:२५</span>
+                 <span class="time-item">१५:४५</span>
+                  <span class="time-item">१६:२०</span>
+                   <span class="time-item">१७:४०</span>
+                   <span class="time-item">१९:५०</span>
+                  <span class="time-item">२०:१०</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">नाशिक-ठाणे (Thane Staion)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: कुडूस, भिवंडी</div>
+            <div class="time-grid">
+                <span class="time-item">१५:३०</span> 
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">वाडा-अक्कलकुवा (Akkalkuva)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Nashik, Dhule</div>
+            <div class="time-grid">
+                <span class="time-item">०७:१५</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पालघर-छ. संभाजीनगर (औरंगाबाद) (Chh.Sambhajinagar/Aurangabad)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Nashik, Vaijapur, Gangapur</div>
+            <div class="time-grid">
+                <span class="time-item">०७:४५</span>
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">बॉईसर-पैठण (Paithan)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Bhiwandi, Kalyan, A.nagar</div>
+            <div class="time-grid">
+                <span class="time-item">०८:२०</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">बोईसर-पाटोदा (पाटोदा)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Bhiwandi, Kalyan, A.nagar</div>
+            <div class="time-grid">
+                <span class="time-item">०८:३५</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">बोईसर-अ.नगर-मायंबा (Mayamba)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Bhiwandi, Kalyan, Aalefata</div>
+            <div class="time-grid">
+                <span class="time-item">०९:२०</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पालघर-पैठण (Paithan)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Bhiwandi, Kalyan, A.nagar</div>
+            <div class="time-grid">
+                <span class="time-item">०९:२५</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पालघर-पाथर्डी (Pathardi)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Bhiwandi, Kalyan, A.nagar</div>
+            <div class="time-grid">
+                <span class="time-item">०९:४५</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">जव्हार-वसई (Vasai)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Kudus, Ambadi, Vajreshwari</div>
+            <div class="time-grid">
+                <span class="time-item">११:५५</span>
+                <span class="time-item">१३:३५</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">जव्हार-विठ्ठलवाडी (Vitthalvadi)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Amabadi, Bhiwadi, Kalyan</div>
+            <div class="time-grid">
+                <span class="time-item">११:३५</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पालघर-नंदुरबार (Nandurbar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Nashik, Satana, Sakri</div>
+            <div class="time-grid">
+                <span class="time-item">०९:४०</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">वाडा-पालघर {वाडा आगार} (Palghar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-Posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">०७:००</span>
+                <span class="time-item">१०:०५</span>
+                <span class="time-item">१३:१०</span>
+                <span class="time-item">१५:३५</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">ठाणे-पालघर (Palghar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-Posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">०८:१०</span>
+                <span class="time-item">१०:१५</span>
+                <span class="time-item">११:२५</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">मुरबाड-पालघर (Palghar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-Posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">०८:३०</span>
+                <span class="time-item">०९:४०</span>
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">कल्याण-पालघर (Palghar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-Posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">०१:००</span>
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">वाडा-शिर्डी (Shirdi)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Nashik, Sinnar</div>
+            <div class="time-grid">
+                <span class="time-item">१४:०५</span>
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">वाडा-पंढरपूर (Pandharpur)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Bhiwandi, Kalyan, A.nagar</div>
+            <div class="time-grid">
+                <span class="time-item">०७:००</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">जव्हार-फलटण-पंढरपूर (Pandharpur)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Bhiwandi, Kalyan, Panvel</div>
+            <div class="time-grid">
+                <span class="time-item">०८:१०</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">जव्हार-पुणे (Pune Swargate)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Bhiwandi, Kalyan, Panvel</div>
+            <div class="time-grid">
+                <span class="time-item">११:१०</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">डहाणू (Dahanu)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Vikramgad, Kasa</div>
+            <div class="time-grid">
+                <span class="time-item">०७:२५</span>
+                <span class="time-item">०९:२०</span>
+                <span class="time-item">०९:४५</span>
+                <span class="time-item">११:३०</span>
+                <span class="time-item">१५:०५</span>
+                <span class="time-item">१६:५५</span>
+                <span class="time-item">१८:२०</span>
+                <span class="time-item">१८:३०</span>
+            </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">वाडा-पालघर {पालघर आगार} (Palghar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-Posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">०३:४५</span>
+                </div>
+        </div>
+       <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">छ.संभाजीनगर-पालघर (Palghar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-Posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">०४:१०</span>
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पाथर्डी-पालघर (Palghar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-Posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">०५:१०</span>
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पैठण-पालघर (Palghar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-Posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">०५:४५</span>
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">नंदुरबार-पालघर (Palghar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-Posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">०६:१५</span>
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">वाडा-जव्हार {जव्हार आगार} (Jawhar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Malwada</div>
+            <div class="time-grid">
+                <span class="time-item">०७:३०</span>
+                <span class="time-item">०९:२०</span>
+                <span class="time-item">१७:४५</span>
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">भिवंडी-जव्हार (Jawhar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Malwada</div>
+            <div class="time-grid">
+                <span class="time-item">१०:३०</span>
+                <span class="time-item">१२:१०</span>                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">कल्याण-जव्हार (Jawhar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Malwada</div>
+            <div class="time-grid">
+                <span class="time-item">०९:४५</span>                                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">ठाणे-बोईसर (Boisar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">०९:१५</span>
+                <span class="time-item">१५:१०</span>                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">मायंबा-बोईसर (Boisar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">१७:२०</span>                                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पैठण-बोईसर (Boisar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">१७:५०</span>                                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पाटोदा-बोईसर (Boisar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali-posheri, Kanchad, Manor</div>
+            <div class="time-grid">
+                <span class="time-item">१८:१०</span>                                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">जव्हार (Jawhar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Vikramgad</div>
+            <div class="time-grid">
+                <span class="time-item">०७:४५</span>
+                <span class="time-item">०८:१५</span>
+                 <span class="time-item">०८:४५</span>
+                  <span class="time-item">०९:१५</span>
+                  <span class="time-item">०९:४५</span>
+                 <span class="time-item">११:३०</span> 
+               <span class="time-item">१२:१०</span>  
+              <span class="time-item">१३:१५</span>
+              <span class="time-item">१३:५०</span>
+             <span class="time-item">१४:३०</span> 
+           <span class="time-item">१५:१०</span>
+          <span class="time-item">१७:३५</span>
+         <span class="time-item">१८:५०</span>
+         <span class="time-item">१९:४०</span>                     
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">ठाणे-नाशिक (Nashik)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Vikramgad, Jawhar, Tryambak</div>
+            <div class="time-grid">
+                <span class="time-item">०९:३०</span>                                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">जव्हार-नालासोपारा (Nalasopara)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Kudus, Ambadi, Vajreshwari</div>
+            <div class="time-grid">
+                <span class="time-item">१५:१५</span>                                
+                </div>
+        </div>
+       <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">नालासोपारा-जव्हार (Jawhar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Waki, Malwada</div>
+            <div class="time-grid">
+                <span class="time-item">११:३५</span>                                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">वसई-जव्हार (Jawhar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Vikramgad</div>
+            <div class="time-grid">
+                <span class="time-item">१८:१०</span>                                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पंढरपूर-जव्हार (Jawhar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Vikramgad</div>
+            <div class="time-grid">
+                <span class="time-item">१७:५०</span>                                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पुणे-जव्हार (Jawhar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Vikramgad</div>
+            <div class="time-grid">
+                <span class="time-item">१५:२०</span>                                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">विठ्ठलवाडी-जव्हार (Jawhar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Vikramgad</div>
+            <div class="time-grid">
+                <span class="time-item">०८:१०</span>                                
+                </div>
+        </div>
+       <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">भिवंडी (सर्व थांबे) (Bhiwandi)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Khupari, Kudus, Ambadi</div>
+            <div class="time-grid">
+                <span class="time-item">०७:३०</span>
+                <span class="time-item">०८:१०</span>
+                 <span class="time-item">०८:३०</span>
+                  <span class="time-item">०९:१५</span>
+                  <span class="time-item">०९:४५</span>
+                 <span class="time-item">१०:२०</span> 
+               <span class="time-item">११:१०</span>  
+              <span class="time-item">१३:१५</span>
+              <span class="time-item">१२:२५</span>
+             <span class="time-item">१४:०५</span> 
+           <span class="time-item">१७:३०</span>
+          <span class="time-item">१७:३५</span>
+         <span class="time-item">१८:२०</span>
+         <span class="time-item">१९:४०</span>                     
+                </div>
+        </div>
+       <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">वसई-जव्हार (Jawhar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Malwada</div>
+            <div class="time-grid">
+                <span class="time-item">१५:२०</span>                                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">शहापूर (Shahapur)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Shirishpada</div>
+            <div class="time-grid">
+                <span class="time-item">०७:००</span>
+                 <span class="time-item">०८:१५</span>
+            <span class="time-item">१२:५५ वासिंद</span>              
+              <span class="time-item">१६:३०</span>
+             <span class="time-item">१८:१०</span>                 
+                </div>
+        </div>
+    <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">वासिंद (Vasind)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Shirishpada</div>
+            <div class="time-grid">
+                <span class="time-item">१३:००</span>                                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">हमरापूर मार्गे मनोर (Manor)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Gorhe, Hamarapur</div>
+            <div class="time-grid">               
+            <span class="time-item">१३:२५</span>                                            
+                </div>
+        </div> 
+         <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">मांगरूळ (Mangrul)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Dahe, Mandva</div>
+            <div class="time-grid">
+                <span class="time-item">१०:३०</span>                                  
+                </div>
+        </div>
+     <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">गुहिर (Guhir)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Kalamkhand, Kanchad</div>
+            <div class="time-grid">
+                <span class="time-item">१९:४५</span>                                  
+                </div>
+        </div>  
+       <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">बास्ता (Basta)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Desai, Manivali, Malwada fata </div>
+            <div class="time-grid">
+                <span class="time-item">०५:१०</span>
+                <span class="time-item">०९:०५</span> 
+              <span class="time-item">१०:५५</span>
+              <span class="time-item">१६:२५</span>                                
+                </div>
+        </div>
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">दाभोण (Dabhon)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali, Kanchad, Karalgao </div>
+            <div class="time-grid">
+                <span class="time-item">०७:००</span>
+                <span class="time-item">०९:१०</span> 
+              <span class="time-item">१२:४०</span>
+              <span class="time-item">१६:२५</span>
+             <span class="time-item">२०:२०</span>                                
+                </div>
+        </div>
+      <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">निशेत (Nishet)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali, Kanchad, Karalgao </div>
+            <div class="time-grid">
+                <span class="time-item">०५:३०</span>
+                <span class="time-item">०९:१५</span> 
+              <span class="time-item">१२:४५</span>
+              <span class="time-item">१५:०५</span>
+             <span class="time-item">१८:२०</span>                                
+                </div>
+        </div> 
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">दाढरे (Dadhare)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Desai, Tilasa </div>
+            <div class="time-grid">
+                <span class="time-item">०५:३५</span>
+                <span class="time-item">०७:३०</span> 
+              <span class="time-item">०८:४५</span>
+              <span class="time-item">१०:४५</span>
+             <span class="time-item">१४:०५</span>  
+             <span class="time-item">१६:१०</span>
+            <span class="time-item">१८:३०</span>                                 
+                </div>
+        </div> 
+       <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">चिंचपाडा (Chinchpada)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Devali, Manivali, Sasane fata </div>
+            <div class="time-grid">
+                <span class="time-item">०५:३५</span>
+                <span class="time-item">०७:००</span> 
+              <span class="time-item">०८:१५</span>
+              <span class="time-item">०९:४५</span>
+             <span class="time-item">११:००</span>  
+             <span class="time-item">१३:४५</span>
+            <span class="time-item">१७:०५</span>
+          <span class="time-item">१८:१५</span>                                  
+                </div>
+        </div> 
+       <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">खरीवली (Kharivali)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: Pali, Kelichapada </div>
+            <div class="time-grid">               
+                <span class="time-item">०७:००</span> 
+              <span class="time-item">०८:१५</span>
+              <span class="time-item">०९:४५</span>
+             <span class="time-item">११:००</span>  
+             <span class="time-item">१३:४५</span>
+            <span class="time-item">१७:०५</span>
+          <span class="time-item">१८:१५</span>                                  
+                </div>
+        </div> 
+       <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पिंपरोली बिलघर (Pimproli Bilghar)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: -- </div>
+            <div class="time-grid">               
+                <span class="time-item">०६:४५</span> 
+              <span class="time-item">०७:४५</span>
+              <span class="time-item">१०:३०</span>
+             <span class="time-item">११:३०</span>  
+             <span class="time-item">१२:४५</span>
+            <span class="time-item">१५:३०</span>
+          <span class="time-item">१८:३०</span>                                  
+                </div>
+        </div> 
+       <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">अलमान (Alman)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: -- </div>
+            <div class="time-grid">               
+                <span class="time-item">०६:४५</span> 
+              <span class="time-item">१०:०५</span>              
+             <span class="time-item">११:५५</span>  
+             <span class="time-item">१३:५०</span>
+            <span class="time-item">१८:१५</span>                                       
+                </div>
+        </div> 
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">सरसओहोळ (Sarasohol)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: -- </div>
+            <div class="time-grid">               
+                <span class="time-item">१८:४५</span>               
+        </div> 
+    </div>
+    <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">सापने (Sapane)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: -- </div>
+            <div class="time-grid">               
+                <span class="time-item">०६:००</span> 
+              <span class="time-item">०८:४५</span>              
+             <span class="time-item">१२:२०</span>               
+            <span class="time-item">१८:१५</span>                                       
+                </div>
+        </div> 
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पिंपळास (Pimplas)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: -- </div>
+            <div class="time-grid">               
+                <span class="time-item">०७:०५</span> 
+              <span class="time-item">११:३०</span>              
+             <span class="time-item">१२:४५</span>                                                    
+                </div>
+        </div> 
+       <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">नांदनी (Nandani)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: -- </div>
+            <div class="time-grid">               
+                <span class="time-item">१३:००</span> 
+              <span class="time-item">१५:०५</span>              
+             <span class="time-item">१९:२०</span>                                                    
+                </div>
+        </div> 
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पिवळी (Pivali)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: -- </div>
+            <div class="time-grid">               
+                <span class="time-item">१०:४५</span>              
+             <span class="time-item">१३:०५</span>                                              
+                </div>
+        </div> 
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">इंदगाव (Indgao)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: -- </div>
+            <div class="time-grid">               
+                <span class="time-item">०९:४५</span> 
+              <span class="time-item">१४:०५</span>                                                               
+                </div>
+        </div> 
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">पोचाडे (Pochade)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: -- </div>
+            <div class="time-grid">               
+                <span class="time-item">०६:४५</span> 
+              <span class="time-item">१८:४५</span>                                                               
+                </div>
+        </div> 
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">उज्जैनी (Ujjaini)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: -- </div>
+            <div class="time-grid">               
+                <span class="time-item">१५:३०</span>                                                 
+                </div>
+        </div> 
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">आखाडा (Aakhada)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: -- </div>
+            <div class="time-grid">               
+                <span class="time-item">०७:१५</span> 
+              <span class="time-item">१३:०५</span>                                                                
+                </div>
+        </div> 
+        <div class="card route-card">
+            <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">विलकोस (Vilkos)</div>
+            <div style="font-size:0.85rem; color:#666;">मार्गे: -- </div>
+            <div class="time-grid">               
+                <span class="time-item">२०:३०</span>                                                   
+                </div>
+        </div> 
+    </div>        
+</div>
+<div id="tab-call" class="tab-content container hidden">
+    <h3 style="color:var(--primary);"><i class="fa fa-phone-alt"></i> महत्त्वाचे संपर्क</h3>
+
+    <div id="contact-list">
+
+        <!-- 1 -->
+        <div class="card">
+            <div style="font-weight:bold;">वाडा बसस्थानक</div>
+            <a href="tel:02526271428"
+               style="display:block; text-align:center; background:var(--primary); color:white; text-decoration:none; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">
+               ०२५२६-२७१४२८
+            </a>
+        </div>
+
+        <!-- 2 -->
+        <div class="card">
+            <div style="font-weight:bold;">पालघर बसस्थानक</div>
+            <a href="tel:02525252139"
+               style="display:block; text-align:center; background:var(--primary); color:white; text-decoration:none; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">
+               ०२५२५२५२१३९
+            </a>
+        </div>
+
+        <!-- 3 -->
+        <div class="card">
+            <div style="font-weight:bold;">ठाणे स्टेशन बसस्थानक</div>
+            <a href="tel:02225332361"
+               style="display:block; text-align:center; background:var(--primary); color:white; text-decoration:none; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">
+               ०२२२५३३२३६१
+            </a>
+        </div>
+
+        <!-- 4 -->
+        <div class="card">
+            <div style="font-weight:bold;">जव्हार बसस्थानक</div>
+            <a href="tel:02520222501"
+               style="display:block; text-align:center; background:var(--primary); color:white; text-decoration:none; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">
+               ०२५२०२२२५०१
+            </a>
+        </div>
+        
+     <!-- 5 -->
+        <div class="card">
+            <div style="font-weight:bold;">कल्याण बसस्थानक</div>
+            <a href="tel:025512315129"
+               style="display:block; text-align:center; background:var(--primary); color:white; text-decoration:none; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">
+               ०२५५१२३१५१२९
+            </a>
+        </div>
+        
+        <!-- 6 -->
+        <div class="card">
+            <div style="font-weight:bold;">डहाणू बसस्थानक</div>
+            <a href="tel:02528222590"
+               style="display:block; text-align:center; background:var(--primary); color:white; text-decoration:none; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">
+               ०२५२८२२२५९०
+            </a>
+        </div>
+        
+        <!-- 7 -->
+        <div class="card">
+            <div style="font-weight:bold;">वसई बसस्थानक</div>
+            <a href="tel:02502222307"
+               style="display:block; text-align:center; background:var(--primary); color:white; text-decoration:none; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">
+               ०२५०२३२२३०७
+            </a>
+        </div>
+        
+        <!-- 8 -->
+        <div class="card">
+            <div style="font-weight:bold;">अर्नाळा बसस्थानक</div>
+            <a href="tel:02502587226"
+               style="display:block; text-align:center; background:var(--primary); color:white; text-decoration:none; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">
+               ०२५०२५८७२२६
+            </a>
+        </div>
+        
+        <!-- 9 -->
+        <div class="card">
+            <div style="font-weight:bold;">नालासोपारा बसस्थानक</div>
+            <a href="tel:02502587226"
+               style="display:block; text-align:center; background:var(--primary); color:white; text-decoration:none; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">
+               ०२५०२४०३१९०
+            </a>
+        </div>
+        
+        <!-- 10 -->
+        <div class="card">
+            <div style="font-weight:bold;">शहापूर बसस्थानक</div>
+            <a href="tel:02527272070"
+               style="display:block; text-align:center; background:var(--primary); color:white; text-decoration:none; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold;">
+               ०२५२७२७२०७०
+            </a>
+        </div>
+    </div>    
+</div>
+
+    </div>
+    
+</div>
+
+
+<div id="tab-save" class="tab-content container hidden">
+    <div class="card">
+        <h3><i class="fa fa-plus-square"></i> नवीन मार्ग जोडा</h3>
+        <label>बस मार्ग:</label>
+        <input type="text" id="route-name" placeholder="उदा. वाडा-नाशिक">
+        
+        <label>मार्गे:</label>
+        <input type="text" id="route-via" placeholder="उदा. जव्हार मार्गे">
+        
+        <label>वेळ निवडा:</label>
+        <input type="time" id="route-time">
+        
+        <label>मार्गाचा तपशील (प्रकार):</label>
+        <select id="route-type">
+            <option value="नियमित बस">नियमित बस</option>
+            <option value="यात्रा स्पेशल">यात्रा स्पेशल</option>
+            <option value="जादा बस">जादा बस</option>
+        </select>
+        
+        <button onclick="handleSaveRoute()" style="width:100%; padding:15px; background:var(--success); color:white; border:none; border-radius:8px; font-weight:bold; margin-top:10px;">जतन करा</button>
+    </div>
+</div>
+
+<div id="tab-social" class="tab-content container hidden">
+    <div class="card" style="text-align: center;">
+        <h3>आमच्याशी जोडून रहा</h3>
+        <div style="font-size: 2.5rem; margin: 20px 0; display:flex; justify-content: space-around;">
+            <a href="https://youtube.com" style="color:#FF0000;"><i class="fab fa-youtube"></i></a>
+            <a href="http://www.instagram.com/javed_clickz" style="color:#E1306C;"><i class="fab fa-instagram"></i></a>
+        </div>
+    </div>
+</div>
+
+<nav class="bottom-nav">
+    <div class="nav-item active" onclick="switchTab('home', this)"><i class="fa fa-home"></i>होम</div>
+    <div class="nav-item" onclick="switchTab('timetable', this)"><i class="fa fa-clock"></i>वेळापत्रक</div>
+    <div class="nav-item" onclick="switchTab('call', this)"><i class="fa fa-phone"></i>संपर्क</div>
+    <div class="nav-item" onclick="switchTab('save', this)"><i class="fa fa-save"></i>जतन</div>
+    <div class="nav-item" onclick="switchTab('social', this)"><i class="fa fa-hashtag"></i>सोशल</div>
+</nav>
+
+<script>
+    function updateClock() {
+        const now = new Date();
+        const days = ['रविवार', 'सोमवार', 'मंगळवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
+        const time = now.toLocaleTimeString('mr-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('live-clock').innerHTML = `${days[now.getDay()]} | ${time}`;
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    function switchTab(tabId, element) {
+        document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+        const target = document.getElementById('tab-' + tabId);
+        if(target) target.classList.remove('hidden');
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+        element.classList.add('active');
+        window.scrollTo(0, 0);
+    }
+
+    function filterRoutes() {
+        let input = document.getElementById('routeSearch').value.toLowerCase();
+        let cards = document.querySelectorAll('#route-list .card');
+        cards.forEach(card => {
+            let text = card.innerText.toLowerCase();
+            card.style.display = text.includes(input) ? "block" : "none";
+        });
+    }
+
+    function handleSaveRoute() {
+        const name = document.getElementById('route-name').value;
+        const via = document.getElementById('route-via').value;
+        const time = document.getElementById('route-time').value;
+        const type = document.getElementById('route-type').value;
+
+        if(!name || !via || !time) { alert("कृपया पूर्ण माहिती भरा!"); return; }
+
+        const routeData = { id: Date.now(), name, via, time, type };
+        let routes = JSON.parse(localStorage.getItem('userRoutes')) || [];
+        routes.push(routeData);
+        localStorage.setItem('userRoutes', JSON.stringify(routes));
+
+        alert("मार्ग जतन झाला!");
+        location.reload(); 
+    }
+
+    function deleteRoute(id) {
+        if(confirm("हा मार्ग हटवायचा का?")) {
+            let routes = JSON.parse(localStorage.getItem('userRoutes')) || [];
+            routes = routes.filter(r => r.id !== id);
+            localStorage.setItem('userRoutes', JSON.stringify(routes));
+            location.reload();
+        }
+    }
+
+    window.onload = function() {
+        const list = document.getElementById('route-list');
+        let routes = JSON.parse(localStorage.getItem('userRoutes')) || [];
+        routes.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'card route-card';
+            
+            // बस प्रकारानुसार बॅज क्लास ठरवणे
+            let badgeClass = 'badge-regular';
+            if(item.type === 'यात्रा स्पेशल') badgeClass = 'badge-yatra';
+            if(item.type === 'जादा बस') badgeClass = 'badge-extra';
+
+            div.innerHTML = `
+                <i class="fa fa-trash-alt delete-icon" onclick="deleteRoute(${item.id})"></i>
+                <span class="bus-badge ${badgeClass}">${item.type || 'नियमित'}</span>
+                <div style="font-weight:bold; color:var(--primary); font-size: 1.1rem;">${item.name}</div>
+                <div style="font-size:0.85rem; color:#666;">मार्गे: ${item.via}</div>
+                <div class="time-grid"><span class="time-item">${item.time}</span></div>
+            `;
+            list.prepend(div);
+        });
+    };
+
+    function shareApp() {
+        const text = "वाडा बसस्थानक डिजिटल वेळापत्रक! नक्की वापरा: " + window.location.href;
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
+    }
+</script>
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyDnh_46rp_PUCII0-8VIqrhu_pDwVnEvCU",
+    authDomain: "wada-busstand-timetable.firebaseapp.com",
+    projectId: "wada-busstand-timetable",
+    storageBucket: "wada-busstand-timetable.firebasestorage.app",
+    messagingSenderId: "1012413884377",
+    appId: "1:1012413884377:web:d0d713ae5a7c94a5c15bc8",
+    measurementId: "G-FRJY80JG0F"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
+</body>
+</html>
